@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>本地模型接入 · 方案讨论</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142033;--body:#344256;--hint:#657386;--line:#dee5ec;--pale:#f7f9fc;--blue:#1754cb;--soft:#eff5ff;--white:white;--grid:0.91fr 1.15fr 1.39fr 1.28fr 24px;--gap:clamp(18px,2.5vw,38px);--mono:ui-monospace,Consolas,monospace}
+body{margin:0;color:var(--ink);background:var(--white);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+
+h1,h2,h3,p,dl,dd{margin:0}header,nav,.actions{display:flex;align-items:center;justify-content:space-between;gap:15px}.kicker{font:600 12px/1.4 var(--mono);letter-spacing:1.1px;color:var(--blue);margin-bottom:11px;display:flex;gap:10px;align-items:center}
+.kicker svg{width:23px;height:23px}h1{font-size:clamp(32px,3.6vw,46px);line-height:1.2;letter-spacing:-1.2px;font-weight:730}
+.byline{color:var(--hint);font:13px var(--mono);white-space:nowrap}button{background:transparent;font:inherit;color:inherit;border:0;padding:0;cursor:pointer}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}
+svg{display:block}a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid #7fa9ee;outline-offset:3px}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+.body strong,.body b,dt,h3{color:var(--ink);font-weight:650}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin:18px 0}.cards>div{border-left:2px solid var(--line);padding-left:15px}.cards>div:first-child{border-color:var(--blue)}.cards b{display:block;margin-bottom:4px}
+code{font: .94em/1.5 var(--mono);color:var(--blue);overflow-wrap:anywhere}
+.refs{display:flex;align-items:center;flex-wrap:wrap;gap:6px 21px;margin-top:17px;color:var(--hint);font-size:13px}.refs a:after{content:" ↗";font-size:12px}
+dl{display:grid;grid-template-columns:120px 1fr;gap:9px 18px;margin:14px 0}dt,dd{overflow-wrap:anywhere}
+.mini{border-top:1px solid var(--line);padding:10px 0}.mini summary{font-weight:580;color:var(--ink)}.mini summary:before{content:'＋';margin-right:9px;color:var(--blue)}.mini[open] summary:before{content:'－'}.mini p{margin:7px 0 0 24px}.mini p:last-child{color:var(--hint)}
+#cases{margin-top:14px}.minor{font-size:14px;color:var(--hint)}
+.chain{display:grid;align-items:center;grid-template-columns:1fr 11% 1.13fr 11% 1fr}
+.box{border:1px solid var(--line);padding:19px 8px;border-radius:10px;text-align:center;display:flex;flex-direction:column;justify-content:center;gap:4px;background:var(--white);font-size:14px;min-height:114px;color:var(--body)}
+.box b{font-size:17px;color:var(--ink)}.box small{font:12px/1.55 var(--mono);color:var(--hint)}.box.lf{background:var(--blue);border-color:transparent;color:white}.lf b,.lf small{color:white}
+.arrow{text-align:center;display:flex;align-items:center;flex-direction:column;gap:5px;font-size:13px;color:var(--blue)}.arrow svg{width:83%;height:15px}.monitor{display:flex;align-items:center;justify-content:center;height:48px;gap:9px;font-size:13px;color:var(--hint)}
+.verify{text-align:center;background:var(--soft);border-radius:9px;padding:14px;color:var(--blue);font-size:15px}
+
+html{scrollbar-gutter:stable}
+main{width:min(1080px,90%);margin:clamp(20px,5vh,74px) auto 52px}
+header{align-items:flex-end;padding-bottom:clamp(22px,4.3vh,46px);border-bottom:1.5px solid var(--ink)}
+.kicker{font-size:12px;letter-spacing:.5px;gap:8px}.byline{display:flex;gap:14px;align-items:center;padding-bottom:5px}.byline i{width:1px;height:12px;background:var(--line)}
+.topic{border-bottom:1px solid var(--line);scroll-margin-top:12px}
+.topic>summary{padding:clamp(14px,2.65vh,30px) 12px;display:grid;grid-template-columns:21% 1fr 26px;gap:20px;align-items:center;line-height:1.6}
+.topic>summary:hover{background:#f8faff}.topic[open]>summary{background:#f4f8ff}
+.name{display:flex;align-items:center;gap:16px;font-weight:670;font-size:20px;letter-spacing:-.4px}.name i{font:13px var(--mono);color:var(--hint);letter-spacing:0}
+.toggle{position:relative;display:grid;place-items:center;width:25px;height:25px;color:var(--hint)}
+.toggle:before,.toggle:after{content:'';position:absolute;background:currentColor;width:15px;height:1.6px;border-radius:2px}.toggle:after{transform:rotate(90deg)}.topic[open] .toggle:after{display:none}
+.topic[open] .toggle,.topic>summary:hover .toggle,.topic[open] .name{color:var(--blue)}
+.brief{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:7px;color:var(--body)}
+.brief small{font-size:14px;line-height:1.6;color:var(--hint)}
+.place{display:flex;align-items:center;gap:12px;font-size:16px}.place code{font-size:16px;color:var(--blue);font-weight:600}.place svg{width:19px;flex:none;color:var(--blue)}
+.path{display:flex;align-items:center;gap:9px}.path b{font-weight:550;color:var(--ink)}
+.route{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:15px;font-weight:620}
+.route b{border-radius:7px;padding:5px 13px;color:var(--blue);background:var(--soft);font-weight:620}
+.route em{display:flex;flex-direction:column;align-items:center;gap:1px;font-style:normal;color:var(--hint);font-size:12px;font-weight:400;white-space:nowrap}.route svg{width:66px;height:12px;stroke:var(--blue)}
+.machine{display:flex;align-items:baseline;gap:15px}.machine b{font-size:20px;letter-spacing:-.5px;color:var(--ink)}.machine span{font:14px var(--mono);color:var(--body)}
+.jobs{display:flex;align-items:center;gap:13px;font-size:15px}.jobs b{font-weight:620;color:var(--ink)}.jobs i{font:14px var(--mono);color:var(--blue);font-style:normal}.jobs .sep{border:0;width:1px;background:var(--line);height:17px;margin:0 4px}
+.body{padding:22px 27px 26px;background:var(--pale);border-top:1px solid var(--line);font-size:15px;line-height:1.8;color:var(--body)}
+.body dl{margin:17px 0}.body h3{margin-top:18px;font-size:16px}.body .mini{padding-block:12px}.body .mini>summary:hover{color:var(--blue)}
+.body .mini[open]>summary{color:var(--blue)}.body .refs{margin-top:16px}.chain{margin-top:16px}.body .flow{padding:0 0 16px;margin:0 0 15px;border-bottom:1px solid var(--line)}
+.body .flow p{margin-bottom:12px}.body .flow dl{margin:14px 0 0}.body .flow .mini{margin-top:14px;padding-bottom:0}
+@media(max-width:950px){main{width:94%}.name{gap:10px;font-size:18px}.topic>summary{grid-template-columns:19% 1fr 25px;gap:12px}.route svg{width:46px}.route{gap:6px}.machine{gap:9px}}
+@media(max-width:760px){
+main{width:91%;margin-top:24px}.kicker{font-size:10px;gap:5px;letter-spacing:0;margin-bottom:6px}.kicker svg{width:16px;height:16px}.byline{align-items:end;flex-direction:column;gap:4px;font-size:11px;padding-bottom:0}.byline i{display:none}header{align-items:center;padding-bottom:19px}h1{font-size:28px}
+.topic>summary{grid-template-columns:1fr 24px;gap:9px;padding:18px 4px}.toggle{grid-area:1/2}.brief{grid-column:1/-1;gap:5px}.brief small{font-size:13px}.name{font-size:18px}.name i{font-size:12px}.place,.place code,.jobs{font-size:14px}.place,.jobs,.machine{gap:8px;flex-wrap:wrap}.machine b{font-size:17px}.machine span{font-size:13px}
+.route{width:100%;max-width:460px;justify-content:space-between;gap:4px;font-size:13px}.route b{padding:4px 7px}.route em{font-size:11px}.route svg{width:39px}
+.body{padding:16px;font-size:14px}.body dl,.cards{grid-template-columns:1fr;gap:6px}.cards{gap:15px}dd{margin-bottom:8px}.refs{gap:6px 15px}.chain{grid-template-columns:1fr}.box{min-height:0;padding:10px;gap:0}.box b{font-size:15px}.arrow{height:32px;flex-direction:row;justify-content:center;position:relative}.arrow svg{width:26px;transform:rotate(90deg)}.arrow span{position:absolute;left:calc(50% + 12px)}.verify{font-size:13px;padding:8px}.monitor{height:36px}}
+@media(max-width:390px){.route svg{width:29px}.route{font-size:12px}.route b{padding-inline:4px}.place svg{display:none}.jobs{gap:6px}.machine b{font-size:16px}}
+@media print{main{width:100%;margin:0}.toggle{display:none}.topic>summary{grid-template-columns:21% 1fr;padding:16px 0}.topic{break-inside:avoid}.box.lf,.lf b,.lf small{color:black;background:white}}
+.jobs{flex-wrap:wrap;gap:6px clamp(14px,2.5vw,33px)}.jobs .one{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
+@media(max-width:760px){.jobs{gap:6px 16px}.jobs .one{gap:4px}.jobs i{font-size:13px}}
+ 
+.choices{display:flex;align-items:baseline;gap:.7em;flex-wrap:wrap;color:var(--ink);font-weight:600}
+.choices i{font-style:normal;color:var(--hint);font-weight:400;font-size:14px}
+.choices strong{font-weight:650;color:var(--blue)}
+.machine .break{color:var(--blue);font:20px/1 system-ui}.machine .chip{white-space:nowrap;display:inline-flex;gap:10px;align-items:baseline;font-family:inherit}
+.machine span b{font-family:system-ui,"Microsoft YaHei",sans-serif}.topic .body .tip{margin-bottom:15px}
+@media(max-width:900px){.machine b{font-size:16px}.machine .chip{gap:6px}.name{font-size:17px}}
+@media(max-width:760px){.choices{gap:5px 9px;font-size:14px}.machine .break{font-size:16px}.machine{gap:8px}.machine .chip{font-size:13px}.route{max-width:410px}.machine b{font-size:16px}.body .refs a{overflow-wrap:anywhere}}
+@media(max-width:465px){.machine{gap:6px}.machine .chip{gap:4px}.route em{font-size:11px}.route{gap:2px}.route b{padding-inline:5px}.path{gap:5px}.place{gap:6px}}
+@media(max-width:355px){.route svg{width:24px}.route{font-size:11px}.place,.place code{font-size:13px}}
+</style></head>
+<body><main>
+<header><div><div class="kicker"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1c56cf" d="M1 6 12 0 23 6 12 12Z"/><path fill="#659bff" d="m1 10 3-1.6 8 4.4 8-4.4 3 1.6-11 6Z"/><path fill="#1c56cf" d="m1 15 3-1.6 8 4.4 8-4.4 3 1.6-11 6Z"/></svg>LlamaFactory × PenguinHarness</div><h1>本地模型接入</h1></div>
+
+<div class="byline"><span>Wayne</span><i></i><span>2026.12.15</span></div></header>
+<details class="topic" id="benchmark"><summary><span class="name"><i>01</i>首轮五题</span>
+<span class="brief"><span class="jobs"><span class="one"><b>Excel</b> <i>× 1</i></span><span class="one"><b>软件安装</b> <i>× 1</i></span><span class="one"><b>PDF 整理</b> <i>× 1</i></span><span class="one"><b>网页填报</b> <i>× 1</i></span><span class="one"><b>日程排期</b> <i>× 1</i></span></span><small>固定题目、环境和评分规则，逐题验收。</small></span><span class="toggle" aria-hidden="true"></span></summary>
+<div class="body"><p><strong>先在 Windows 跑通五个独立场景。</strong> 每次从相同初始状态开始，按实际产物判分。试跑后按用时、工具轮数和重试次数校准难度。</p><div id="cases"><details class="mini"><summary>Excel　按区域汇总订单</summary><p>打开订单.xlsx，只统计状态为“已完成”的订单。按区域汇总金额，按总额降序写入汇总.xlsx，保留原表。</p><p>验收　核对区域、金额、排序和数值类型，确认原表哈希不变。</p></details>
+<details class="mini"><summary>软件安装　安装并验证 7-Zip</summary><p>在 Windows 测试机上，用提供的离线安装包安装 7-Zip。用它把 sample.txt 压缩为 sample.7z，再解压到 check 文件夹。</p><p>验收　在未安装 7-Zip 的可重置环境中，检查安装版本、压缩包内容和解压文件的哈希。</p></details>
+<details class="mini"><summary>PDF 整理　按清单组装会议材料</summary><p>按议程.txt 指定的文件名、页码和顺序，从三份 PDF 中抽取指定页面，合成会议材料.pdf。保留原文件。</p><p>验收　对照清单检查页数、顺序和逐页渲染结果，确认三份源文件未改动。</p></details>
+<details class="mini"><summary>网页填报　填写一张设备报修单</summary><p>在本地模拟报修网站中，按故障记录.txt 填写设备编号、故障类型、地点和说明。核对后保存一份草稿，关闭并重新打开检查，不要提交。</p><p>验收　重新读取测试站点的保存记录。四项字段一致、只新增一份草稿、提交记录为零。</p></details>
+<details class="mini"><summary>日程排期　找出三人的最早共同空档</summary><p>查看甲、乙、丙三人的本地日历，找出 2026 年 12 月 16 日 09:00–12:00（北京时间）最早能开会的连续 45 分钟。将“项目周会”保存为周会.ics，写入三位参会人，不发送邀请，不修改原日历。</p><p>验收　从三份日历的忙碌区间独立计算最早空档。核对唯一事件的主题、参会人、起止时刻和时区换算，确认原日历未变、发送记录为零。</p></details></div><details class="mini"><summary>哪些条件随 Benchmark v1 一起冻结？</summary><p>每题锁定提示词、素材哈希、初始快照、工具权限、时间和调用预算、成功条件与评分器版本。校验器独立运行，优化程序无法改题、改分或读取留出答案。</p>
+<p>每个分数另存模型权重哈希、模板、推理引擎与构建参数、PH 和适配器版本、设备及运行轨迹。题目或评分规则变动就发新版，重跑基线。</p></details><details class="mini"><summary>指标、Unsloth 与复现</summary><dl><dt>端到端</dt><dd>按题报通过次数与尝试次数、总用时、工具轮数、失败原因和重试次数。用未见过的同类样本复核收益。</dd>
+<dt>推理回放</dt><dd>单独回放固定请求，测首个生成 token 延迟（TTFT）、首个工具事件延迟、生成速度和峰值内存。冷启动和热运行分开报。</dd>
+<dt>Unsloth</dt><dd>待明确比较的是量化文件、运行方式还是整套体验。若更换权重，单列对照。精度、lg P 和 HBM 的口径待确认。</dd>
+<dt>复现</dt><dd>Docker 固定数据生成、回放和验收依赖。硬件性能在实机测，安装题用可重置的 Windows 环境。</dd></dl></details><div class="refs"><a href="https://github.com/Prism-Shadow/penguin-harness-benchmark">团队评测仓库</a></div></div>
+</details>
+<details class="topic" id="calling"><summary><span class="name"><i>02</i>谁跑推理</span>
+<span class="brief"><span class="route"><b>Rust 评测</b><em>派题<svg viewBox="0 0 70 12" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M1 6h66m-6-5 6 5-6 5"/></svg></em>PH<em>调用<svg viewBox="0 0 70 12" fill="none" stroke-width="1.6" aria-hidden="true"><path d="M3 6h64M9 1 3 6l6 5m52-10 6 5-6 5"/></svg></em><b>本地引擎</b></span><small>PH 执行工具，模型推理交给现成的本机引擎。</small></span><span class="toggle" aria-hidden="true"></span></summary>
+<div class="body"><div class="flow"><div class="chain">
+<div class="box lf"><b>Rust 评测程序</b><small>LF · 拟新增</small>重置环境、发起任务</div><div class="arrow"><span>派题</span><svg viewBox="0 0 80 16" aria-hidden="true"><path d="M0 8H77m-8-7 8 7-8 7" stroke="currentColor" stroke-width="2" fill="none"/></svg></div>
+<div class="box"><b>PenguinHarness</b><small>Agent · MMSP</small>组织上下文、执行工具</div><div class="arrow"><span>请求与返回</span><svg viewBox="0 0 80 16" aria-hidden="true"><path d="M3 8H77m-8-7 8 7-8 7M11 1 3 8l8 7" stroke="currentColor" stroke-width="2" fill="none"/></svg></div>
+<div class="box"><b>本机推理服务</b><small>llama-server · 候选</small>加载固定权重、生成输出</div>
+</div><div class="monitor">↓　按 run_id 关联请求、工具记录与产物</div>
+<div class="verify"><b>独立验收</b>　核对任务结果，记录性能与资源用量</div></div>
+<p class="tip"><strong>推理引擎先用现成版本。</strong> 接入侧负责让 PH 能调用它。首版可对接已启动的服务，自动安装和进程管理单独讨论。引擎源码由谁维护，现有分工未指定。</p><details class="mini"><summary>框架接口与数据结构（提案）</summary><dl><dt>输入</dt><dd><code>RunSpec</code> 绑定任务、素材、机型、引擎、权重、PH 版本、预算与重复次数。<code>EndpointInfo</code> 记录模型 ID、地址和已验证的能力。</dd>
+<dt>请求</dt><dd>PH 通过 MMSP 向本机 <code>/v1/chat/completions</code> 发送消息和工具定义。引擎返回文本或工具参数，PH 执行工具并回传结果。</dd>
+<dt>输出</dt><dd><code>TrialRecord</code> 保存每轮计时、资源峰值、产物、评分和失败位置。另存可回放的模型请求，避免把工具耗时算进推理耗时。</dd></dl></details><details class="mini"><summary>为什么先试 PH 直连？</summary><p>所查版本中，PH 使用的 MMSP 默认启用流式请求，插件可改写参数。LF 的该版 API 遇到流式请求携带非空 tools 会返回 HTTP 400。这个限制只适用于该入口，实际请求仍需验证。</p><p>在同一台机器上依次测试文本流、非流式工具调用和流式工具调用，确认 PH 能还原参数、执行工具并带着结果继续下一轮。另查联网工具与视觉代理的数据去向。</p><div class="refs">源码 <a href="https://github.com/Prism-Shadow/penguin-harness/blob/96ee4be2f0eb58d498099f51a51175a1774e86a9/pnpm-lock.yaml#L465-L467">PH 依赖版本</a><a href="https://github.com/Prism-Shadow/model-message-stream-protocol/blob/5175af6b38fd34734494e56907e80ef0926af91d/src_ts/src/openai_chat/client.ts#L175-L204">工具参数</a><a href="https://github.com/Prism-Shadow/model-message-stream-protocol/blob/5175af6b38fd34734494e56907e80ef0926af91d/src_ts/src/openai_chat/client.ts#L547-L560">MMSP 发送逻辑</a><a href="https://github.com/hiyouga/LlamaFactory/blob/6f0ec85c4aca070985c00aaf9f4984f6d84bc759/src/llamafactory/api/chat.py#L247-L256">LF 流式分支</a><a href="https://github.com/Prism-Shadow/penguin-harness/blob/96ee4be2f0eb58d498099f51a51175a1774e86a9/library/project/src/cli/config.ts">PH 模型配置</a></div></details></div>
+</details>
+<details class="topic" id="device"><summary><span class="name"><i>03</i>硬件计划</span>
+<span class="brief"><span class="machine"><span class="chip"><b>RTX 3060</b>冒烟</span><span class="break">→</span><span class="chip"><b>RTX 5090</b>正式评测</span></span><small>Windows 上先跑通端到端流程，再测五题和长上下文。</small></span><span class="toggle" aria-hidden="true"></span></summary>
+<div class="body"><dl><dt>3060 · 6 GB</dt><dd>用 Wayne 的笔记本先跑 Excel。确认模型能加载、PH 能执行工具、评分器能验收产物，重置后可复跑。6 GB 是显卡总容量，记录桌面和其他程序占用后的可用显存。</dd>
+<dt>5090 · 32 GB</dt><dd>先用相同权重、引擎版本和 PH 配置复跑 Excel，再重复跑五题。记录逐题通过率、首 token 延迟、总耗时和内存峰值，随后逐档增加上下文长度。</dd></dl>
+<details class="mini"><summary>权重与长上下文</summary><p>模型待选。先选可在 3060 上实际完成工具调用的权重，冻结文件哈希、量化方式和模板。若另测 MiniCPM5 Q3_gud-LCO，其模型卡指定 llama.cpp-omni，单独验证兼容性。</p><p>实际输入按 2k、8k、32k、64k、100k 逐档探索，计入系统提示和工具定义，预留输出。记录截断、内存不足、延迟和任务正确性。100k 是可行性问题。</p></details><div class="refs">依据 <a href="https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md">llama-server</a><a href="https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B-Q3_gud-LCO-GGUF">MiniCPM5 模型卡</a></div></div>
+</details>
+<details class="topic" id="rsi"><summary><span class="name"><i>04</i>RSI 边界</span>
+<span class="brief"><span class="choices"><strong>固定权重</strong><i>先改</i>Harness<i>还是</i>推理引擎？</span><small>基线跑稳后，每次只改一层，分别验证收益。</small></span><span class="toggle" aria-hidden="true"></span></summary>
+<div class="body"><p><strong>同一份 Excel 做得更快，可能有两种原因。</strong> PH 少送了重复内容，或者引擎更快地处理了同样的输入。两种变化要分开验证。</p>
+<dl><dt>先测原版</dt><dd>固定题目、评分、权重、硬件和预算，重复运行，量出本来就有的波动。</dd>
+<dt>只改 Harness</dt><dd>例如给 PH 的 Skill 加一条规则，让它一次读取需要的列。固定引擎，看输入 token、工具轮数、耗时与汇总结果。</dd>
+<dt>只改引擎</dt><dd>恢复原版 PH，试验前缀缓存复用。先回放相同请求核对输出与延迟，再跑完整五题，检查正确性和资源占用。</dd></dl><details class="mini"><summary>Agent 能改自己的推理引擎吗？</summary><p>可以设计成跨版本实验。让当前 Agent 提交引擎副本的改动，由独立程序构建，运行正确性测试和留出题。达标后下一轮才使用新版，保留回滚路径。</p><p>PH 已公开的优化流程默认允许改行为指引、专项 Skill 和部分配置。改引擎源码是另一个研究提案。若要验证递归收益，下一轮还要让新版参与改进，并在相同预算下验证改进能力。</p></details><details class="mini"><summary>五题都对，速度翻倍，算不算进步？</summary><p>如果只按通过题数打分，两版都是 5/5。建议把正确性设为门槛，提前选定一个性能目标，例如同一台 3060 的端到端耗时。重复验证提速超过正常波动，且没有超出内存和调用预算，再采纳。</p></details><details class="mini"><summary>与耀威对齐的一个选择</summary><p>第一阶段固定 Benchmark 和整套基线。第二阶段是否只开放 PH 策略，还是另开一组实验，允许调整推理配置，验证收益后再开放引擎源码？</p></details><div class="refs"><a href="https://github.com/Prism-Shadow/penguin-harness/blob/main/packages/docs/content/self-improvement.zh.md#L85-L105">PH 优化范围</a><a href="https://inferencebench.ai/">InferenceBench</a></div></div>
+</details>
+<details class="topic" id="placement"><summary><span class="name"><i>05</i>代码放哪</span>
+<span class="brief"><span class="place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 5h7l2 3h9v12H3Z" stroke-linejoin="round"/></svg><span class="path"><b>LlamaFactory</b> / <code>rust/lf-bench/</code></span>拟新增</span><small>Rust 评测程序的落点，待 Wayne 与耀威确认。</small></span><span class="toggle" aria-hidden="true"></span></summary>
+<div class="body"><p><strong>首个 PR 建议只打通一条完整路径。</strong> 用固定的 Excel 样例跑一次 PH，生成可回放的请求、独立评分和资源记录。复用已安装的推理引擎。</p>
+<dl><dt>LF 核心代码</dt><dd>拟在 <code>rust/lf-bench/</code> 放独立构建的 Rust 程序，负责读运行清单、连接端点、采集指标、回放和调用评分器。现有 Python 安装流程保持不变。</dd>
+<dt>团队评测仓库</dt><dd>建议维护五题素材、环境快照、任务专用验收规则和 PH 适配。LF 只依赖通用任务接口，保留接入其他 Harness 的空间。</dd>
+<dt>PH</dt><dd>沿用模型配置和工具循环。是否要由 LF 或 PH 管理引擎的下载、启动和退出，作为接入体验单独决定。</dd></dl><details class="mini"><summary>何时需要改 LF 的 Python 代码？</summary><p>若要让 LF 的 chat 或 api 命令直接调用新后端，再评估 <code>src/llamafactory/chat/</code> 内的 BaseEngine 与 ChatModel。批量采样另看 <code>src/llamafactory/v1/</code> 的 BaseSampler。二者各自解决不同入口的问题。</p><div class="refs">源码 <a href="https://github.com/hiyouga/LlamaFactory/blob/6f0ec85c4aca070985c00aaf9f4984f6d84bc759/pyproject.toml">LF 构建配置</a><a href="https://github.com/hiyouga/LlamaFactory/blob/6f0ec85c4aca070985c00aaf9f4984f6d84bc759/src/llamafactory/chat/base_engine.py#L39-L98">BaseEngine</a><a href="https://github.com/hiyouga/LlamaFactory/blob/6f0ec85c4aca070985c00aaf9f4984f6d84bc759/src/llamafactory/chat/chat_model.py#L47-L75">ChatModel</a><a href="https://github.com/hiyouga/LlamaFactory/blob/6f0ec85c4aca070985c00aaf9f4984f6d84bc759/src/llamafactory/v1/core/base_sampler.py#L33-L67">BaseSampler</a></div></details></div>
+</details>
+</main>
+<script>
+document.querySelectorAll('a').forEach(a=>{a.target='_blank';a.rel='noopener'});
+function go(){
+ const id=location.hash.replace(/^#\/?/,'');
+ const section=document.getElementById(id==='diagram'?'calling':id);
+ if(section&&section.matches('details.topic')){section.open=true;section.scrollIntoView({block:'start'})}
+}
+go();window.addEventListener('hashchange',go);
+</script></body></html>
